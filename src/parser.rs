@@ -357,7 +357,8 @@ mod tests {
         assert_eq!(pkt_sdata.hostname.as_deref(), Some("myhost"));
 
         // Non-UTF-8 bytes in hostname expand to U+FFFD (3 bytes each) under lossy decoding
-        let non_utf8_host: &[u8] = b"<134>1 2026-11-08T22:14:15Z \xff\xff\xff\xff\xff\xff\xff\xff\xff\xff app 123 - - msg";
+        let non_utf8_host: &[u8] =
+            b"<134>1 2026-11-08T22:14:15Z \xff\xff\xff\xff\xff\xff\xff\xff\xff\xff app 123 - - msg";
         let pkt_non_utf8_host = parse_syslog_packet(non_utf8_host).unwrap();
         assert!(pkt_non_utf8_host.is_non_utf8);
         let host = pkt_non_utf8_host.hostname.as_deref().unwrap();

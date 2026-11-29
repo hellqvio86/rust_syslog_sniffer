@@ -355,5 +355,13 @@ mod tests {
         let sdata_msg = b"<165>1 2026-11-08T22:14:15.003Z myhost app 123 ID47 [exampleSDID@32473 iut=\"3\" eventSource=\"Application\" eventID=\"1011\"] Test message";
         let pkt_sdata = parse_syslog_packet(sdata_msg).unwrap();
         assert_eq!(pkt_sdata.hostname.as_deref(), Some("myhost"));
+
+        // Non-UTF-8 bytes in hostname expand to U+FFFD (3 bytes each) under lossy decoding
+        let non_utf8_host: &[u8] = b"<134>1 2026-11-08T22:14:15Z \xff\xff\xff\xff\xff\xff\xff\xff\xff\xff app 123 - - msg";
+        let pkt_non_utf8_host = parse_syslog_packet(non_utf8_host).unwrap();
+        assert!(pkt_non_utf8_host.is_non_utf8);
+        let host = pkt_non_utf8_host.hostname.as_deref().unwrap();
+        assert!(host.len() <= non_utf8_host.len() * 3);
+        assert!(host.chars().count() <= non_utf8_host.len());
     }
 }

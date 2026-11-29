@@ -13,7 +13,14 @@ proptest! {
     fn test_parse_syslog_packet_invariants(data in prop::collection::vec(any::<u8>(), 0..4096)) {
         if let Some(parsed) = parse_syslog_packet(&data) {
             if let Some(hostname) = parsed.hostname.as_deref() {
-                prop_assert!(hostname.len() <= data.len());
+                // Lossy UTF-8 decoding can expand each invalid byte to U+FFFD (3 bytes).
+                let max_len = if parsed.is_non_utf8 {
+                    data.len().saturating_mul(3)
+                } else {
+                    data.len()
+                };
+                prop_assert!(hostname.len() <= max_len);
+                prop_assert!(hostname.chars().count() <= data.len());
                 let lossy = String::from_utf8_lossy(&data);
                 prop_assert!(lossy.contains(hostname));
             }
